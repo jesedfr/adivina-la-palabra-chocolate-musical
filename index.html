@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Intercambio de tazas · Navidad</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1a0d0b;--cream:#fff4e0;--cran:#ff4d6d;--pine:#3ddc97;--gold:#ffc857;--glass:rgba(255,244,224,.08);--line:rgba(255,244,224,.18);
 --f:'Fredoka','Trebuchet MS',system-ui,sans-serif}
@@ -30,7 +30,22 @@ header{display:flex;align-items:center;gap:2vw}
 .ib:hover{transform:scale(1.1);background:rgba(255,244,224,.18)}
 #count{font-size:max(2.6vh,16px);opacity:.75;white-space:nowrap}
 main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;min-height:0;text-align:center}
-#emo{display:flex;justify-content:center;gap:.1em;line-height:1.1;--big:36vh;font-size:min(var(--big),calc(88vw/(var(--n)*1.3)));transition:font-size .6s cubic-bezier(.2,.9,.2,1)}
+#print{display:none}
+#print.prep{display:block;position:fixed;left:-9999px;top:0}
+@media print{
+  @page{size:letter landscape;margin:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{height:auto;overflow:visible;background:#fff}
+  body>*:not(#print){display:none!important}
+  #print,#print.prep{display:block!important;position:static!important}
+  .pg{width:11in;height:8.5in;position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;break-after:page;page-break-after:always;background:#fff;overflow:hidden}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+  .pg::before,.pg::after{content:"";position:absolute;border:0 dashed #000}
+  .pg::before{left:50%;top:0;bottom:0;border-left-width:1px}
+  .pg::after{top:50%;left:0;right:0;border-top-width:1px}
+  .cd{display:flex;align-items:center;justify-content:center;gap:.08em;line-height:1;font-family:'Noto Color Emoji',sans-serif;font-size:min(calc(4.6in/(var(--n)*1.2)),1.7in)}
+}
+#emo{font-family:'Noto Color Emoji',sans-serif;display:flex;justify-content:center;gap:.1em;line-height:1.1;--big:36vh;font-size:min(var(--big),calc(88vw/(var(--n)*1.3)));transition:font-size .6s cubic-bezier(.2,.9,.2,1)}
 #emo span{display:inline-block;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--k)*.16s);filter:drop-shadow(0 1.2vh 2vh rgba(0,0,0,.45))}
 @keyframes pop{from{transform:scale(0) rotate(-40deg);opacity:0}}
 main[data-ph=play] #emo,main[data-ph=over] #emo,main[data-ph=reveal] #emo{--big:13vh}
@@ -130,6 +145,7 @@ footer{display:flex;justify-content:center;gap:2.5vw;padding-bottom:1vh;min-heig
   <div id="list"></div>
   <h2>Partida</h2>
   <div class="acts">
+    <button class="b go" id="bPrn">🖨️ Imprimir tarjetas</button>
     <button class="b ghost" id="bExp">⬇ Exportar</button>
     <button class="b ghost" id="bImp">⬆ Importar</button>
     <button class="b bad" id="bRes">↺ Reiniciar todo</button>
@@ -139,12 +155,13 @@ footer{display:flex;justify-content:center;gap:2.5vw;padding-bottom:1vh;min-heig
   <p style="line-height:1.7;font-size:16px;opacity:.85">Espacio: iniciar / revelar · P: pista · S: omitir · G: acertaron · X: no acertaron · ← →: anterior / siguiente · M: sonido · T: pantalla completa · Esc: panel</p>
 </aside>
 
+<div id="print"></div>
 <div id="fin"><h1>🎉 ¡Se acabaron las pistas!</h1><p id="finTxt"></p><button class="b go" id="bAgain">Volver a empezar</button></div>
 
 <script>
 // Orden exacto de la lista aprobada
 const WORDS=[
-["Navidad","🎄🎅🎁"],["Nochebuena","👨‍👩‍👧‍👦🎄🍽️"],["Pesebre","👶🐄🌾"],["Nacimiento","🤰👶⭐"],["Villancico","🎶🎄🎤"],
+["Navidad","🎄🎅🎁"],["Nochebuena","🌙🎄🍽️"],["Pesebre","👶🐄🌾"],["Nacimiento","🤰👶⭐"],["Villancico","🎶🎄🎤"],
 ["Árbol","🌲🌳🍃"],["Estrella","⭐✨🌟"],["Luces","💡🌈✨"],["Regalo","🎁🎀🛍️"],["Campanas","🔔🔔🔔"],
 ["Jesús","👶🧔✝️"],["María","👩🤰👼"],["José","👨🔨🪚"],["Ángel","👼😇🪽"],["Pastores","👨‍🌾🏞️🌙"],
 ["Reyes Magos","👑👑👑🌟"],["Belén","🏘️🌃⭐"],["Trineo","🛷🎅🦌"],["Abrazo","🤗❤️🫂"],["Galleta","🍪🥛😋"],
@@ -352,6 +369,20 @@ $("#bRes").onclick=e=>{
   S.st={};S.i=0;save();openP(false);$("#fin").classList.remove("on");loadWord();
 };
 $("#bAgain").onclick=()=>{S.st={};S.i=0;save();$("#fin").classList.remove("on");loadWord()};
+$("#bPrn").onclick=async()=>{
+  const b=$("#bPrn"),pr=$("#print");
+  b.textContent="Preparando…";
+  const card=i=>`<div class="cd" style="--n:${seg(emo(i)).length}">${emo(i)}</div>`;
+  let h="";
+  for(let i=0;i<WORDS.length;i+=2){
+    h+=`<section class="pg">${card(i)}${card(i)}${i+1<WORDS.length?card(i+1)+card(i+1):""}</section>`;
+  }
+  pr.innerHTML=h;pr.classList.add("prep");
+  try{await document.fonts.load('100px "Noto Color Emoji"',WORDS.map((w,i)=>emo(i)).join(""));await document.fonts.ready}catch(e){}
+  await new Promise(r=>setTimeout(r,500));
+  window.print();
+  pr.classList.remove("prep");b.textContent="🖨️ Imprimir tarjetas";
+};
 $("#bExp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="partida-tazas.json";a.click()};
 $("#bImp").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());S=Object.assign({},DEF,d);S.cfg=Object.assign({},DEF.cfg,d.cfg||{});save();openP(false);loadWord()}catch(x){const b=$("#bImp");b.textContent="⚠️ Archivo no válido";setTimeout(()=>b.textContent="⬆ Importar",2500)}e.target.value=""};
